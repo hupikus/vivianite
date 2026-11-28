@@ -1,4 +1,4 @@
-NAME="$(OUTPUT_DIR)/module.so"
+NAME=$(OUTPUT_DIR)/module.so
 CXX ?= g++
 
 CXX_SRC = buffer.cpp

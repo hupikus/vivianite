@@ -95,6 +95,11 @@ if [[ "$*" == *"--noconfirm"* ]]; then
     NOCONFIRM=1
 fi
 
+PRESELECT=
+if [[ "$*" =~ --profile[[:space:]]+([^ ]+) ]]; then
+    PRESELECT="${BASH_REMATCH[1]}"
+fi
+
 if [[ "$*" == *"--help"* ]]; then
     printf "Help\n"
 
@@ -102,6 +107,7 @@ if [[ "$*" == *"--help"* ]]; then
     printf "\t--vars                Print all avaliable build profile variables and exit\n"
     printf "\t--flags               Print all avaliable build flags and exit\n\n"
 
+    printf "\t--profile {NUMBER}    Pre-select the profile\n"
     printf "\t--no-build            Skip compilation\n"
     printf "\t--no-configure        Skip Make reconfigure and configure (if set up)\n"
     printf "\t--force-configure     Force automake to regenerate configure script even if disabled\n"
@@ -189,7 +195,12 @@ else
         fi
         #printf "[E] Edit a build\n"
         printf '> '
-        IFS= read -r EDIT_RESP || EDIT_RESP=
+        if [[ -z "$PRESELECT" ]]; then
+            IFS= read -r EDIT_RESP || EDIT_RESP=
+        else
+            echo "$PRESELECT"
+            EDIT_RESP="$PRESELECT"
+        fi
 
 
         if [[ "$EDIT" == 1 ]]; then

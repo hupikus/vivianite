@@ -60,7 +60,7 @@ MODULES =   modules/builtin/startscreen \
 modules:
 	@echo "Building modules."; \
 	for dir in $(MODULES); do \
-	    OUTPUT_DIR="$(abs_builddir)/$$dir"; \
+	    OUTPUT_DIR="$(BUILDDIR)/$$dir"; \
 	    mkdir -p "$$OUTPUT_DIR"; \
 	    $(MAKE) -C "$(abs_top_srcdir)/$$dir" \
 		INCLUDE_VIVIANITE_H="$(abs_top_srcdir)/src/include" \

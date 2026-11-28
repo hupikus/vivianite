@@ -515,9 +515,9 @@ mkdir -p "$LOCAL_BUILD_PATH"
     fi
 
     if [[ "$INSTALL" == 1 || "$NO_BUILD" != 1 ]]; then
-        cp -r $SCRIPT_DIR/modules .
         cp -r $SCRIPT_DIR/assets .
         cp $SCRIPT_DIR/VERSION .
+        cp -r $GLOBAL_BUILD_PATH/build/modules .
         cp "$GLOBAL_BUILD_PATH/build/vivianite" .
         if [[ "$INSTALL" == 1 ]]; then
             echo "Applicatioin installed."

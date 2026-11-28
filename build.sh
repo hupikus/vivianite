@@ -122,7 +122,7 @@ if [[ "$*" == *"--help"* ]]; then
     # printf "\t--uninstall           Uninstall the application\n\n"
 
     printf "\t--edit                Edit existing build\n"
-    printf "\t--delete              Delete a build\n"
+    printf "\t--delete              Delete a build profile configuration\n"
     printf "\t--reset               Remove all build profiles\n"
 
     exit 0

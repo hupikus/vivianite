@@ -1,6 +1,5 @@
-NAME=module.so
+NAME="$(OUTPUT_DIR)/module.so"
 CXX ?= g++
-
 
 CXX_SRC = split.cpp
 CXX_INCLUDE = -I"$(INCLUDE_VIVIANITE_H)" -I/usr/include/GL/

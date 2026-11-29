@@ -7,7 +7,7 @@ One plugin renders 6 second spinning rectangle, everything hardoded.
 ```bash
 git clone https://github.com/hupikus/vivianite
 cd vivianite
-./build.bash
+./build.sh
 ```
 Accept everything that's needed from build.sh and wait for the compilation.
 

@@ -26,7 +26,26 @@ EDIT_RESP=""
 
 FLAGS_MARK="# CUSTOM"
 
-# Parse flags
+# Parse args
+
+# Passthrough arguments
+ARGS=()
+PASSTHROUGH=()
+
+while [[ $# -gt 0 ]]; do
+    if [[ "$1" == "--" ]]; then
+        shift
+        PASSTHROUGH=("$@")
+        break
+    fi
+
+    ARGS+=("$1")
+    shift
+done
+
+# Restore the state
+set -- "${ARGS[@]}"
+
 
 JOBS=0
 if [[ "$*" == *"--jobs"* ]]; then
@@ -91,6 +110,10 @@ RUN=0
 if [[ "$*" == *"--run"* ]]; then
     RUN=1
 fi
+# Run if any passthrough arguments provided
+if [[ ${#PASSTHROUGH[@]} -gt 0 ]]; then
+    RUN=1
+fi
 
 NOCONFIRM=0
 if [[ "$*" == *"--noconfirm"* ]]; then
@@ -104,6 +127,7 @@ fi
 
 if [[ "$*" == *"--help"* ]]; then
     printf "Help\n"
+    printf "./build.sh args {REQUIRED} (OPTIONAL) -- pass-args"
 
     printf "\t--help                Print help message and exit\n"
     printf "\t--vars                Print all avaliable build profile variables and exit\n"
@@ -590,7 +614,7 @@ mkdir -p "$LOCAL_BUILD_PATH"
     echo -e "\t$(pwd)/$PROJECT_NAME"
 
     if [[ "$RUN" == 1 ]]; then
-        "./$PROJECT_NAME"
+        "./$PROJECT_NAME" "${PASSTHROUGH[@]}"
     fi
 
 ) || {

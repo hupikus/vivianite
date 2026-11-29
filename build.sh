@@ -2,7 +2,11 @@
 :
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
-NAME="vivianite"
+PROJECT_NAME="vivianite"
+PROJECT_NAME_CAP="${PROJECT_NAME^}"
+
+# Build name
+NAME="$PROJECT_NAME"
 
 PROFILES_DIR_NAME="build_profiles"
 PROFILES_DIR="$SCRIPT_DIR/$PROFILES_DIR_NAME"
@@ -13,10 +17,8 @@ BUILD_PATH=${BUILD_PATH:-builds}
 
 XDG_LOCAL_INSTALL_HOME=${XDG_DATA_HOME:-"/home/$USER/.local/share"}
 XDG_LOCAL_APPS_DIR="$XDG_LOCAL_INSTALL_HOME/applications"
-INSTALL_DIR="$XDG_LOCAL_INSTALL_HOME/vivianite"
+INSTALL_DIR="$XDG_LOCAL_INSTALL_HOME/$PROJECT_NAME"
 
-# Build name
-NAME="vivianite"
 
 SELECTED=0
 RESP=""
@@ -455,6 +457,7 @@ if [[ "$EDIT" == 1 ]]; then
     exit 0
 fi
 
+# Run build commands
 LOCAL_BUILD_PATH="$APP_PATH/build"
 
 mkdir -p "$LOCAL_BUILD_PATH" 
@@ -476,7 +479,7 @@ mkdir -p "$LOCAL_BUILD_PATH"
 
 
     if [[ "$DISTCLEAN" == 1 || "$CLEAN" == 1 ]]; then
-        find "$LOCAL_BUILD_PATH/modules" -name 'module.so' -delete -print
+        find "$LOCAL_BUILD_PATH/../modules" -name 'module.so' -delete -print
         if [[ "$INSTALL" == 1 ]]; then
             find "$INSTALL_DIR/modules" -name 'module.so' -delete -print
         fi
@@ -525,14 +528,14 @@ mkdir -p "$LOCAL_BUILD_PATH"
     if [[ "$INSTALL" == 1 || "$NO_BUILD" != 1 ]]; then
         cp -r $SCRIPT_DIR/assets .
         cp $SCRIPT_DIR/VERSION .
-        cp -r $GLOBAL_BUILD_PATH/build/modules .
-        cp "$GLOBAL_BUILD_PATH/build/vivianite" .
+        cp -r $GLOBAL_BUILD_PATH/modules .
+        cp "$GLOBAL_BUILD_PATH/build/$PROJECT_NAME" .
         if [[ "$INSTALL" == 1 ]]; then
             echo "Applicatioin installed."
         fi
     fi
 
-    SHORTCUT_FILE="$SCRIPT_DIR/Vivianite.desktop"
+    SHORTCUT_FILE="$SCRIPT_DIR/$PROJECT_NAME_CAP.desktop"
     if [[ "$CREATE_SHORTCUT" == 1 || "$INSTALL" == 1 ]]; then
         {
             printf "#!/usr/bin/env xdg-open\n"
@@ -540,11 +543,11 @@ mkdir -p "$LOCAL_BUILD_PATH"
 
             printf "Categories=AudioVideoEditing;AudioVideo;Development;IDE;Utility\n"
             printf "GenericName=Scripting-oriented video editor\n"
-            printf "Name=Vivianite\n"
+            printf "Name=$PROJECT_NAME_CAP\n"
             printf "Comment=Scripting Video Editor\n"
 
-            printf "Exec=%s\n" "$(pwd)/vivianite"
-            printf "Icon=%s\n" "$(pwd)/assets/icon/vivianite.png"
+            printf "Exec=%s\n" "$(pwd)/$PROJECT_NAME"
+            printf "Icon=%s\n" "$(pwd)/assets/icon/$PROJECT_NAME.png"
 
             printf "Type=Application\n"
             printf "StartupNotify=true\n"
@@ -555,20 +558,20 @@ mkdir -p "$LOCAL_BUILD_PATH"
         chmod +x "$SHORTCUT_FILE"
         if [[ "$INSTALL" == 1 ]]; then
             mv "$SHORTCUT_FILE" "$XDG_LOCAL_APPS_DIR/"
-            echo "Shortcut installed in the system at $XDG_LOCAL_APPS_DIR/Vivianite.desktop."
+            echo "Shortcut installed in the system at $XDG_LOCAL_APPS_DIR/$PROJECT_NAME_CAP.desktop."
         fi
 
     fi
 
     if [[ "$RUN" == 1 ]]; then
-        echo "Done. Running vivianite using the following command:"
+        echo "Done. Running $PROJECT_NAME using the following command:"
     else
-        echo "Done. Run vivianite using the following command:"
+        echo "Done. Run $PROJECT_NAME using the following command:"
     fi
-    echo -e "\t$(pwd)/vivianite"
+    echo -e "\t$(pwd)/$PROJECT_NAME"
 
     if [[ "$RUN" == 1 ]]; then
-        ./vivianite
+        "./$PROJECT_NAME"
     fi
 
 ) || {

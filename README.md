@@ -8,9 +8,10 @@ Vivianite uses automake and a custom shell script that allows to manage a number
 ```bash
 git clone https://github.com/hupikus/vivianite
 cd vivianite
-./build.sh
+./build.sh --profile vivianite-release
 ```
-Pick vivianite-release, accept everything that's needed from build.sh and wait for the compilation.
+Accept once and wait for the compilation.  
+Run with --help to see the other options.
 
 # Run
 Opening Vivianite at this state will bring you to an empty welcoming screen, because right now Vivianite is empty.  
@@ -20,5 +21,5 @@ vivianite --root modules/quick-render
 ```
 It is possible to pass arguments into build.sh and run:
 ```
-./build.sh --noconfirm --run -- --root modules/quick-render
+./build.sh --profile vivianite-release --run-only -- --root modules/quick-render
 ```

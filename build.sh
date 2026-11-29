@@ -62,6 +62,11 @@ if [[ "$*" == *"--distclean"* ]]; then
     DISTCLEAN=1
 fi
 
+if [[ "$*" == *"--no-clean"* ]]; then
+    CLEAN=0
+    DISTCLEAN=0
+fi
+
 NO_BUILD=0
 if [[ "$*" == *"--no-build"* ]]; then
     NO_BUILD=1
@@ -106,14 +111,6 @@ if [[ "$*" == *"--uninstall"* ]]; then
     INSTALL=0
 fi
 
-RUN=0
-if [[ "$*" == *"--run"* ]]; then
-    RUN=1
-fi
-# Run if any passthrough arguments provided
-if [[ ${#PASSTHROUGH[@]} -gt 0 ]]; then
-    RUN=1
-fi
 
 NOCONFIRM=0
 if [[ "$*" == *"--noconfirm"* ]]; then
@@ -125,6 +122,22 @@ if [[ "$*" =~ --profile[[:space:]]+([^ ]+) ]]; then
     PRESELECT="${BASH_REMATCH[1]}"
 fi
 
+RUN=0
+if [[ "$*" == *"--run"* ]]; then
+    RUN=1
+fi
+# Run if any passthrough arguments provided
+if [[ ${#PASSTHROUGH[@]} -gt 0 ]]; then
+    RUN=1
+fi
+
+BRIEF_OUTPUT=0
+RUN_ONLY=0
+if [[ "$*" == *"--run-only"* ]]; then
+    RUN_ONLY=1
+    BRIEF_OUTPUT=1
+fi
+
 if [[ "$*" == *"--help"* ]]; then
     printf "Help\n"
     printf "./build.sh args {REQUIRED} (OPTIONAL) -- pass-args"
@@ -134,6 +147,7 @@ if [[ "$*" == *"--help"* ]]; then
     printf "\t--flags               Print all avaliable build flags and exit\n\n"
 
     printf "\t--profile {NUMBER}    Pre-select the profile\n"
+    printf "\t--no-clean            Skip make clean\n"
     printf "\t--no-build            Skip compilation\n"
     printf "\t--no-configure        Skip Make reconfigure and configure (if set up)\n"
     printf "\t--force-configure     Force automake to regenerate configure script even if disabled\n"
@@ -144,6 +158,7 @@ if [[ "$*" == *"--help"* ]]; then
 
     printf "\t--shortcut            Create application shortcut in script's folder\n\n"
     printf "\t--run                 Run the build after it's done\n"
+    printf "\t--run-only            Only run the executable\n"
     printf "\t--install             Install the application\n\n"
     # printf "\t--uninstall           Uninstall the application\n\n"
 
@@ -182,6 +197,7 @@ if [[ "$*" == *"--reset"* ]]; then
     git restore --source=HEAD --staged --worktree -- "$PROFILES_DIR"
 fi
 
+
 # Profile directory
 if [ ! -d "$PROFILES_DIR" ]; then
     mkdir -p "$PROFILES_DIR" || {
@@ -208,29 +224,33 @@ else
     PROFILE_COUNT=$#
 
     if [ "$PROFILE_COUNT" -gt 0 ]; then
-        if [[ "$EDIT" == 1 ]]; then
-            echo "Select a build to edit:"
-        else
-            if [[ "$DELETE" == 1 ]]; then
-                echo "Select a build to delete:"
+        if [[ "$BRIEF_OUTPUT" == 0 ]]; then
+            if [[ "$EDIT" == 1 ]]; then
+                echo "Select a build to edit:"
             else
-                echo "Select appropriate build:"
+                if [[ "$DELETE" == 1 ]]; then
+                    echo "Select a build to delete:"
+                else
+                    echo "Select appropriate build:"
+                fi
             fi
         fi
         n=1
 
-        for f do
-            profile_name=${f##*/}
-            profile_name=${profile_name%.profile}
-            printf '[%s] %s\n' "$n" "$profile_name"
-            n=$((n + 1))
-        done
+        if [[ "$BRIEF_OUTPUT" == 0 ]]; then
+            for f do
+                profile_name=${f##*/}
+                profile_name=${profile_name%.profile}
+                printf '[%s] %s\n' "$n" "$profile_name"
+                n=$((n + 1))
+            done
 
-        if [[ "$EDIT" == 0 ]]; then
-            if [[ "$DELETE" == 1 ]]; then
-                printf "[N] Delete a new build\n"
-            else
-                printf "[N] Create a new build\n"
+            if [[ "$EDIT" == 0 ]]; then
+                if [[ "$DELETE" == 1 ]]; then
+                    printf "[N] Delete a new build\n"
+                else
+                    printf "[N] Create a new build\n"
+                fi
             fi
         fi
         #printf "[E] Edit a build\n"
@@ -334,7 +354,7 @@ case "$RESP" in
             [ -n "$answer" ] && NAME=$answer
         fi
 
-        printf 'Add any other flags that you want to include separated by space\n(see with --flags option or press Enter to skip).\n> '
+        printf 'Add any other flags that you want to include separated by space\n(see with --flags option of build.sh or press Enter to skip).\n> '
         IFS= read -r answer || answer=
         if [[ -n "$answer" || "$EDIT" == 1 ]]; then
             APPEND_FLAGS=$(printf "%s" "$answer" | sed -e 's/[^ ]*/&=1/g' -e 's/ /\n/g')
@@ -388,21 +408,23 @@ case "$RESP" in
         ;;
 
     *)
-        case "$RESP" in
-            ''|*[!0-9]*)
+        NUMBER_SELECTION=0
+        if [[ "$RESP" =~ ^-?[0-9]+$ ]]; then
+            NUMBER_SELECTION=1
+        fi
+
+        if [[ "$NUMBER_SELECTION" == 1 ]]; then
+            if [ "$RESP" -lt 1 ] || [ "$RESP" -gt "$PROFILE_COUNT" ]; then
                 echo "Invalid selection."
                 exit 1
-                ;;
-        esac
-
-        if [ "$RESP" -lt 1 ] || [ "$RESP" -gt "$PROFILE_COUNT" ]; then
-            echo "Invalid selection."
-            exit 1
+            fi
         fi
 
         n=1
         for f in "$PROFILES_DIR"/*.profile; do
-            if [ "$n" -eq "$RESP" ]; then
+            PROFILE_FILENAME="${f##*/}"
+            PROFILE_FILENAME="${PROFILE_FILENAME%.profile}"
+            if [[ "$RESP" == "$n" || "$RESP" == "$PROFILE_FILENAME" ]]; then
                 # Source it
                 . "$f"
                 SELECTED=1
@@ -410,7 +432,12 @@ case "$RESP" in
                 break
             fi
             n=$((n + 1))
+
         done
+        if [[ "$NUMBER_SELECTION" != 1 && "$SELECTED" == 0 ]]; then
+            echo "Invalid selection."
+            exit 1
+        fi
         ;;
 esac
 
@@ -423,42 +450,55 @@ printf "\n"
 if [[ "$EDIT" == 0 ]]; then
     printf 'Selected %s\n' "$NAME"
 fi
-printf 'Builds folder: %s\n' "$BUILD_PATH"
-printf 'Current build folder: %s\n' "$APP_PATH"
-
-if [[ "$DEBUG" == 1 ]]; then
-    echo "DEBUG: ON"
+if [[ "$BRIEF_OUTPUT" == 0 ]]; then
+    printf 'Builds folder: %s\n' "$BUILD_PATH"
+    printf 'Current build folder: %s\n' "$APP_PATH"
 fi
 
-if [[ "$FORCE_CONFIGURE" != 1 && "$NO_CONFIGURE" == 1 ]]; then
-    echo "SKIP CONFIGURE: ON"
-fi
-
-if [[ "$NO_BUILD" == 1 ]]; then
-    echo "SKIP BUILD: ON"
-fi
-
-if [[ "$JOBS" == 1 ]]; then
-    echo "JOBS: ON"
-fi
-
-if [[ "$DISTCLEAN" == 1 ]]; then
-    echo "DISTCLEAN BUILD: ON"
+if [[ "$RUN_ONLY" == 1 ]]; then
+    RUN=1
+    NOCONFIRM=1
+    CLEAN=0
+    DISTCLEAN=0
+    NO_CONFIGURE=1
+    FORCE_CONFIGURE=0
+    NO_BUILD=1
+    echo "RUN ONLY"
 else
-    if [[ "$CLEAN" == 1 ]]; then
-        echo "CLEAN BUILD: ON"
+    if [[ "$DEBUG" == 1 ]]; then
+        echo "DEBUG: ON"
     fi
-fi
 
-if [[ "$RUN" == 1 ]]; then
-    echo "RUN AFTERWARDS: ON"
-fi
+    if [[ "$FORCE_CONFIGURE" != 1 && "$NO_CONFIGURE" == 1 ]]; then
+        echo "SKIP CONFIGURE: ON"
+    fi
 
-if [[ "$INSTALL" == 1 ]]; then
-    echo "INSTALL: ON"
-else
-    if [[ "$CREATE_SHORTCUT" == 1 ]]; then
-        echo "CREATE_SHORTCUT: ON"
+    if [[ "$NO_BUILD" == 1 ]]; then
+        echo "SKIP BUILD: ON"
+    fi
+
+    if [[ "$JOBS" == 1 ]]; then
+        echo "JOBS: ON"
+    fi
+
+    if [[ "$DISTCLEAN" == 1 ]]; then
+        echo "DISTCLEAN BUILD: ON"
+    else
+        if [[ "$CLEAN" == 1 ]]; then
+            echo "CLEAN BUILD: ON"
+        fi
+    fi
+
+    if [[ "$RUN" == 1 ]]; then
+        echo "RUN AFTERWARDS: ON"
+    fi
+
+    if [[ "$INSTALL" == 1 ]]; then
+        echo "INSTALL: ON"
+    else
+        if [[ "$CREATE_SHORTCUT" == 1 ]]; then
+            echo "CREATE_SHORTCUT: ON"
+        fi
     fi
 fi
 

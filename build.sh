@@ -254,11 +254,16 @@ else
             fi
         fi
         #printf "[E] Edit a build\n"
-        printf '> '
+        if [[ "$RUN_ONLY" != 1 || -z "$PRESELECT" ]]; then
+            printf '> '
+        fi
+
         if [[ -z "$PRESELECT" ]]; then
             IFS= read -r EDIT_RESP || EDIT_RESP=
         else
-            echo "$PRESELECT"
+            if [[ "$RUN_ONLY" != 1 ]]; then
+                echo "$PRESELECT"
+            fi
             EDIT_RESP="$PRESELECT"
         fi
 
@@ -446,7 +451,10 @@ if [[ "$SELECTED" != 1 ]]; then
     exit 1
 fi
 
-printf "\n"
+if [[ "$BRIEF_OUTPUT" == 0 ]]; then
+    printf "\n"
+fi
+
 if [[ "$EDIT" == 0 ]]; then
     printf 'Selected %s\n' "$NAME"
 fi
@@ -463,7 +471,7 @@ if [[ "$RUN_ONLY" == 1 ]]; then
     NO_CONFIGURE=1
     FORCE_CONFIGURE=0
     NO_BUILD=1
-    echo "RUN ONLY"
+    echo "RUN ONLY: ON"
 else
     if [[ "$DEBUG" == 1 ]]; then
         echo "DEBUG: ON"
@@ -540,11 +548,13 @@ GLOBAL_BUILD_PATH=$(realpath "$APP_PATH")
 BUILD_SUBDIR="build"
 LOCAL_BUILD_PATH="$GLOBAL_BUILD_PATH/$BUILD_SUBDIR"
 
+EXE_PATH="$GLOBAL_BUILD_PATH/$PROJECT_NAME"
+
 mkdir -p "$LOCAL_BUILD_PATH" 
 (
     CONFIGURE_PATH="$SCRIPT_DIR/configure"
 
-    if [[ "$FORCE_CONFIGURE" != 1 && "$NO_CONFIGURE" == 1 && -f "$CONFIGURE_PATH" && -f "$LOCAL_BUILD_PATH/Makefile" ]]; then
+    if [[ "$RUN_ONLY" == 1 || ( "$FORCE_CONFIGURE" != 1 && "$NO_CONFIGURE" == 1 && -f "$CONFIGURE_PATH" && -f "$LOCAL_BUILD_PATH/Makefile" ) ]]; then
         # Skipping configure
         cd "$GLOBAL_BUILD_PATH" 
     else
@@ -581,7 +591,7 @@ mkdir -p "$LOCAL_BUILD_PATH"
     if [[ "$NO_BUILD" != 1 ]]; then
         {
             if [[ "$JOBS" == 1 ]]; then
-                make -C "$LOCAL_BUILD_PATH" -j --trace
+                make install -C "$LOCAL_BUILD_PATH" -j
             else
                 make -C "$LOCAL_BUILD_PATH"
             fi
@@ -613,7 +623,7 @@ mkdir -p "$LOCAL_BUILD_PATH"
 
         if [[ "$INSTALL" == 1 ]]; then
             cp -r $GLOBAL_BUILD_PATH/modules .
-            cp "$GLOBAL_BUILD_PATH/build/$PROJECT_NAME" .
+            cp "$EXE_PATH" .
             echo "Applicatioin installed."
         fi
     fi
@@ -629,8 +639,8 @@ mkdir -p "$LOCAL_BUILD_PATH"
             printf "Name=$PROJECT_NAME_CAP\n"
             printf "Comment=Scripting Video Editor\n"
 
-            printf "Exec=%s\n" "$(pwd)/$PROJECT_NAME"
-            printf "Icon=%s\n" "$(pwd)/assets/icon/$PROJECT_NAME.png"
+            printf "Exec=%s\n" "$EXE_PATH"
+            printf "Icon=%s\n" "$GLOBAL_BUILD_PATH/assets/icon/$PROJECT_NAME.png"
 
             printf "Type=Application\n"
             printf "StartupNotify=true\n"
@@ -646,15 +656,18 @@ mkdir -p "$LOCAL_BUILD_PATH"
 
     fi
 
-    if [[ "$RUN" == 1 ]]; then
-        echo "Done. Running $PROJECT_NAME using the following command:"
-    else
-        echo "Done. Run $PROJECT_NAME using the following command:"
+    if [[ "$BRIEF_OUTPUT" == 0 ]]; then
+        if [[ "$RUN" == 1 ]]; then
+            echo "Done. Running $PROJECT_NAME using the following command:"
+        else
+            echo "Done. Run $PROJECT_NAME using the following command:"
+        fi
+        printf "\t"
     fi
-    echo -e "\t$(pwd)/$PROJECT_NAME"
+    echo "$EXE_PATH"
 
     if [[ "$RUN" == 1 ]]; then
-        "./$PROJECT_NAME" "${PASSTHROUGH[@]}"
+        "$EXE_PATH" "${PASSTHROUGH[@]}"
     fi
 
 ) || {

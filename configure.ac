@@ -24,6 +24,7 @@ AC_ARG_ENABLE([debug],
     [enable_debug=yes]
 )
 
+
 AM_CONDITIONAL([DEBUG], [test "x$enable_debug" = "xyes"])
 
 AC_CONFIG_FILES([

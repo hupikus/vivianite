@@ -6,3 +6,4 @@ APP_PATH=builds/vivianite-debug
 NO_CONFIGURE=1
 DEBUG=1
 JOBS=1
+

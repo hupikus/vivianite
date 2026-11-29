@@ -474,6 +474,14 @@ mkdir -p "$LOCAL_BUILD_PATH"
         }
     fi
 
+
+    if [[ "$DISTCLEAN" == 1 || "$CLEAN" == 1 ]]; then
+        find "$LOCAL_BUILD_PATH/modules" -name 'module.so' -delete -print
+        if [[ "$INSTALL" == 1 ]]; then
+            find "$INSTALL_DIR/modules" -name 'module.so' -delete -print
+        fi
+    fi
+
     if [[ "$DISTCLEAN" == 1 ]]; then
         make distclean
     else
@@ -495,7 +503,7 @@ mkdir -p "$LOCAL_BUILD_PATH"
         }
     fi
 
-    if [[ "$INSTALL" == 1 || "$NO_BUILD" != 1 ]]; then
+    if [[ "$INSTALL" == 1 ]]; then #|| "$NO_BUILD" != 1 ]]; then
         echo "Copying assets..."
     fi
     cd ..

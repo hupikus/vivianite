@@ -284,10 +284,10 @@ case "$RESP" in
 
         if [[ "${answer,,}" == "y" || "${answer,,}" == "debug" ]]; then
             DEBUG=1
-            NAME="vivianite-debug"
+            NAME="$PROJECT_NAME-debug"
             NO_CONFIGURE=1
         else
-            NAME="vivianite-release"
+            NAME="$PROJECT_NAME-release"
         fi
 
         if [[ "$EDIT" == 0 ]]; then

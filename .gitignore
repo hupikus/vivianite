@@ -28,4 +28,7 @@ output.mp4
 
 build_profiles/*
 !build_profiles/vivianite-release.profile
+!build_profiles/vivianite-debug.profile
+!build_profiles/install.profile
+
 tests/

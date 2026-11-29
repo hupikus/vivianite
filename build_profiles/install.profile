@@ -1,0 +1,5 @@
+NAME=install
+BUILD_PATH=builds
+# CUSTOM
+INSTALL=1
+NO_CONFIGURE=1

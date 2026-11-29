@@ -125,7 +125,7 @@ if [[ "$*" == *"--help"* ]]; then
 
     printf "\t--edit                Edit existing build\n"
     printf "\t--delete              Delete a build profile configuration\n"
-    printf "\t--reset               Remove all build profiles\n"
+    printf "\t--reset               Reset all build configuration to initial state\n"
 
     exit 0
 fi
@@ -141,7 +141,21 @@ if [[ "$*" == *"--flags"* ]]; then
 fi
 
 if [[ "$*" == *"--reset"* ]]; then
-    rm "$PROFILES_DIR/*"
+    if [[ "$NOCONFIRM" != 1 ]]; then
+        printf 'Do you want to erase ALL custom build configuration? [Y/n] '
+
+        IFS= read -r RESP || RESP=
+
+        case "$RESP" in
+            ''|[Yy]) ;;
+            *)
+                echo "Aborting."
+                exit 1
+                ;;
+        esac
+    fi
+    #rm "$PROFILES_DIR/*"
+    git restore --source=HEAD --staged --worktree -- "$PROFILES_DIR"
 fi
 
 # Profile directory
@@ -458,47 +472,54 @@ if [[ "$EDIT" == 1 ]]; then
 fi
 
 # Run build commands
-LOCAL_BUILD_PATH="$APP_PATH/build"
+GLOBAL_BUILD_PATH=$(realpath "$APP_PATH")
+BUILD_SUBDIR="build"
+LOCAL_BUILD_PATH="$GLOBAL_BUILD_PATH/$BUILD_SUBDIR"
 
 mkdir -p "$LOCAL_BUILD_PATH" 
 (
     CONFIGURE_PATH="$SCRIPT_DIR/configure"
+
     if [[ "$FORCE_CONFIGURE" != 1 && "$NO_CONFIGURE" == 1 && -f "$CONFIGURE_PATH" && -f "$LOCAL_BUILD_PATH/Makefile" ]]; then
-        cd "$LOCAL_BUILD_PATH" 
+        # Skipping configure
+        cd "$GLOBAL_BUILD_PATH" 
     else
         autoreconf -i || {
             echo "autoreconf failed."
             exit 1
         }
         cd "$LOCAL_BUILD_PATH" 
-        $CONFIGURE_PATH || {
+        $CONFIGURE_PATH --bindir="$GLOBAL_BUILD_PATH" || {
             echo "Configure failed."
             exit 1
         }
+        cd "$GLOBAL_BUILD_PATH"
     fi
 
 
+    # Clean
     if [[ "$DISTCLEAN" == 1 || "$CLEAN" == 1 ]]; then
-        find "$LOCAL_BUILD_PATH/../modules" -name 'module.so' -delete -print
+        find "modules" -name 'module.so' -delete -print
         if [[ "$INSTALL" == 1 ]]; then
-            find "$INSTALL_DIR/modules" -name 'module.so' -delete -print
+            find "modules" -name 'module.so' -delete -print
         fi
     fi
 
     if [[ "$DISTCLEAN" == 1 ]]; then
-        make distclean
+        make distclean -C "$LOCAL_BUILD_PATH" 
     else
         if [[ "$CLEAN" == 1 ]]; then
-            make clean
+            make clean -C "$LOCAL_BUILD_PATH"
         fi
     fi
+
 
     if [[ "$NO_BUILD" != 1 ]]; then
         {
             if [[ "$JOBS" == 1 ]]; then
-                make -j
+                make -C "$LOCAL_BUILD_PATH" -j --trace
             else
-                make
+                make -C "$LOCAL_BUILD_PATH"
             fi
         } || {
             echo "compilation failed."
@@ -509,9 +530,6 @@ mkdir -p "$LOCAL_BUILD_PATH"
     if [[ "$INSTALL" == 1 ]]; then #|| "$NO_BUILD" != 1 ]]; then
         echo "Copying assets..."
     fi
-    cd ..
-
-    GLOBAL_BUILD_PATH=$(pwd)
 
     if [[ "$INSTALL" == 1 ]]; then
         if [[ "$NO_BUILD" != 1 ]]; then
@@ -528,9 +546,10 @@ mkdir -p "$LOCAL_BUILD_PATH"
     if [[ "$INSTALL" == 1 || "$NO_BUILD" != 1 ]]; then
         cp -r $SCRIPT_DIR/assets .
         cp $SCRIPT_DIR/VERSION .
-        cp -r $GLOBAL_BUILD_PATH/modules .
-        cp "$GLOBAL_BUILD_PATH/build/$PROJECT_NAME" .
+
         if [[ "$INSTALL" == 1 ]]; then
+            cp -r $GLOBAL_BUILD_PATH/modules .
+            cp "$GLOBAL_BUILD_PATH/build/$PROJECT_NAME" .
             echo "Applicatioin installed."
         fi
     fi

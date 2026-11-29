@@ -579,11 +579,14 @@ mkdir -p "$LOCAL_BUILD_PATH"
         fi
     fi
 
+
+
+    MAKE_ARGS=(-C "$LOCAL_BUILD_PATH")
     if [[ "$DISTCLEAN" == 1 ]]; then
-        make distclean -C "$LOCAL_BUILD_PATH" 
+        make distclean "${MAKE_ARGS[@]}" 
     else
         if [[ "$CLEAN" == 1 ]]; then
-            make clean -C "$LOCAL_BUILD_PATH"
+            make clean "${MAKE_ARGS[@]}"
         fi
     fi
 
@@ -591,10 +594,10 @@ mkdir -p "$LOCAL_BUILD_PATH"
     if [[ "$NO_BUILD" != 1 ]]; then
         {
             if [[ "$JOBS" == 1 ]]; then
-                make install -C "$LOCAL_BUILD_PATH" -j
-            else
-                make -C "$LOCAL_BUILD_PATH"
+                MAKE_ARGS+=(-j)
             fi
+
+            make install "${MAKE_ARGS[@]}"
         } || {
             echo "compilation failed."
             exit 1

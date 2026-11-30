@@ -10,9 +10,11 @@ NAME="$PROJECT_NAME"
 
 PROFILES_DIR_NAME="build_profiles"
 PROFILES_DIR="$SCRIPT_DIR/$PROFILES_DIR_NAME"
+mkdir -p "$PROFILES_DIR"
 
 BUILD_PATH=$(cat "$PROFILES_DIR/build_dir.txt" 2>/dev/null)
 BUILD_PATH=${BUILD_PATH:-builds}
+mkdir -p "$BUILD_PATH"
 
 
 XDG_LOCAL_INSTALL_HOME=${XDG_DATA_HOME:-"/home/$USER/.local/share"}
@@ -548,7 +550,12 @@ if [[ "$EDIT" == 1 ]]; then
 fi
 
 # Run build commands
+mkdir -p "$APP_PATH"
 GLOBAL_BUILD_PATH=$(realpath "$APP_PATH")
+if [[ -z "$GLOBAL_BUILD_PATH" ]]; then
+    echo "APPPATH is empty"
+    exit 1;
+fi
 BUILD_SUBDIR="build"
 LOCAL_BUILD_PATH="$GLOBAL_BUILD_PATH/$BUILD_SUBDIR"
 

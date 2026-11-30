@@ -137,7 +137,9 @@ BRIEF_OUTPUT=0
 RUN_ONLY=0
 if [[ "$*" == *"--run-only"* ]]; then
     RUN_ONLY=1
-    BRIEF_OUTPUT=1
+    if [[ -n "$PRESELECT" ]]; then
+        BRIEF_OUTPUT=1
+    fi
 fi
 
 if [[ "$*" == *"--help"* ]]; then
@@ -226,7 +228,7 @@ else
     PROFILE_COUNT=$#
 
     if [ "$PROFILE_COUNT" -gt 0 ]; then
-        if [[ "$BRIEF_OUTPUT" == 0 ]]; then
+        if [[ "$BRIEF_OUTPUT" != 1 ]]; then
             if [[ "$EDIT" == 1 ]]; then
                 echo "Select a build to edit:"
             else
@@ -239,7 +241,7 @@ else
         fi
         n=1
 
-        if [[ "$BRIEF_OUTPUT" == 0 ]]; then
+        if [[ "$BRIEF_OUTPUT" != 1 ]]; then
             for f do
                 profile_name=${f##*/}
                 profile_name=${profile_name%.profile}
@@ -685,7 +687,9 @@ mkdir -p "$LOCAL_BUILD_PATH"
     fi
 
 ) || {
-    echo "Build failed." >&2
+    if [[ "$RUN_ONLY" != 1 ]]; then
+        echo "Build failed." >&2
+    fi
     exit 1
 }
 

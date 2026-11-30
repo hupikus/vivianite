@@ -477,8 +477,12 @@ else
         echo "DEBUG: ON"
     fi
 
-    if [[ "$FORCE_CONFIGURE" != 1 && "$NO_CONFIGURE" == 1 ]]; then
-        echo "SKIP CONFIGURE: ON"
+    if [[ "$FORCE_CONFIGURE" == 1 ]]; then
+        echo "FORCE CONFGURE: ON"
+    else
+        if [[ "$NO_CONFIGURE" == 1 ]]; then
+            echo "SKIP CONFIGURE: ON"
+        fi
     fi
 
     if [[ "$NO_BUILD" == 1 ]]; then
